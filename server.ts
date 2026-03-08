@@ -16,7 +16,7 @@ console.log('📁 __dirname:', __dirname);
 interface Drug {
   id: string;
   name: string;
-  smiles: string;
+  smiles?: string;
   target?: string;
   indication?: string;
   category?: string;
@@ -405,11 +405,27 @@ async function startServer() {
       
       if (search) {
         const results = mlService.searchDrugs(search as string);
-        return res.json(results);
+        // Transform to match frontend interface
+        const transformedResults = results.map(drug => ({
+          drug: drug.name,
+          score: 1.0,
+          smiles: drug.smiles || undefined,
+          target: drug.target,
+          id: drug.id
+        }));
+        return res.json(transformedResults);
       }
       
       const drugs = mlService.getAllDrugs(limit ? parseInt(limit as string) : undefined);
-      res.json(drugs);
+      // Transform to match frontend interface
+      const transformedDrugs = drugs.map(drug => ({
+        drug: drug.name,
+        score: 1.0, // Default score since we're just showing dataset drugs
+        smiles: drug.smiles || undefined,
+        target: drug.target,
+        id: drug.id
+      }));
+      res.json(transformedDrugs);
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch drugs', details: error.message });
     }
